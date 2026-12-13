@@ -1,0 +1,144 @@
+import { useId } from 'react'
+export type Art = 'wheat' | 'coin' | 'shop' | 'barn' | 'box' | 'sprout' | 'sound' | 'mute' | 'time'
+export function Icon({ name, size = 32 }: { name: Art; size?: number }) {
+  const id = useId()
+  const url = (s: string) => 'url(#' + id + s + ')'
+  const wheat = (
+    <g stroke="#ac580c" strokeWidth="1.5">
+      <path d="M22 60 Q32 33 33 11" fill="none" strokeWidth="5" />
+      <path d="M22 60 Q32 33 33 11" fill="none" stroke="#fdc242" strokeWidth="2" />
+      {[0, 1, 2].map((n) => (
+        <g key={n} transform={'translate(' + -n * 1.6 + ' ' + 10 * n + ')'}>
+          <path fill={url('gold')} d="M31 27 Q20 26 19 10 Q33 14 31 27Z" />
+          <path fill={url('gold')} d="M33 28 Q33 15 47 12 Q45 28 33 28Z" />
+        </g>
+      ))}
+      <path fill={url('gold')} d="M33 18 Q24 12 34 1 Q43 12 33 18Z" />
+    </g>
+  )
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      style={{ width: size, height: size }}
+      className="art"
+      viewBox="0 0 64 64"
+      fill="none"
+      stroke="#793b19"
+      strokeWidth="2.6"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <defs>
+        {Object.entries({
+          gold: ['#fff59c', '#ffbe1b', '#ec7e03'],
+          red: ['#ff9370', '#ef4829', '#b92714'],
+          green: ['#cfee50', '#7cc32d', '#2b8224'],
+          wood: ['#ffc273', '#d8853c', '#984616'],
+        }).map(([key, c]) => (
+          <linearGradient key={key} id={id + key} x2=".22" y2="1">
+            <stop stopColor={c[0]} />
+            <stop offset=".55" stopColor={c[1]} />
+            <stop offset="1" stopColor={c[2]} />
+          </linearGradient>
+        ))}
+      </defs>
+      {name === 'wheat' && (
+        <>
+          <g transform="translate(-6,13) rotate(-23 28 46) scale(.8)">{wheat}</g>
+          <g transform="translate(7,6) rotate(21 26 49) scale(.91)">{wheat}</g>
+          {wheat}
+          <path
+            d="M24 55Q7 52 6 36Q19 37 24 55M29 56Q41 38 55 42Q45 57 29 56"
+            fill={url('green')}
+            stroke="#46731e"
+          />
+          <path d="M19 54L32 56" strokeWidth="5" stroke="#a55717" />
+        </>
+      )}
+      {name === 'coin' && (
+        <g transform="rotate(-16 32 32)">
+          <ellipse cx="32" cy="34" rx="26" ry="27" fill="#df790e" />
+          <circle cx="32" cy="30" r="26" fill={url('gold')} />
+          <circle cx="32" cy="30" r="19" fill="#ffa305" stroke="#d67a04" />
+          <path
+            d="M32 13L37 24L49 26L40 34L42 46L32 40L22 46L24 34L15 26L27 24Z"
+            fill="#ffdf53"
+            stroke="#e78b07"
+          />
+          <path d="M13 21Q19 8 33 9" stroke="#fff9ba" strokeWidth="4" />
+        </g>
+      )}
+      {name === 'barn' && (
+        <>
+          <path fill={url('red')} d="M9 29L17 14L32 7L48 14L55 29V55H9Z" />
+          <path
+            d="M15 34V51M49 34V51M12 32H52M21 54V34H43V54M22 35L42 53M42 35L22 53"
+            stroke="#fff0cb"
+            strokeWidth="3.6"
+          />
+          <path d="M26 19H38V27H26Z" fill="#583533" stroke="#fff1d2" />
+          <path d="M4 28L13 11L32 3L51 11L60 28L54 31L46 16L32 10L18 16L10 31Z" fill="#415973" />
+          <path d="M7 56H57" strokeWidth="5" />
+        </>
+      )}
+      {name === 'box' && (
+        <>
+          <path d="M4 23L23 10L60 17L45 31Z" fill="#6a3517" />
+          <path d="M7 22L43 29L44 57L8 50Z" fill={url('wood')} />
+          <path d="M43 29L59 18L57 45L44 57Z" fill="#ac5926" />
+          <path d="M10 33L42 39L57 28M10 41L42 47L57 36" />
+          <path d="M6 22L44 29L59 18M10 25V49M41 31V54" stroke="#f4ad5b" strokeWidth="5" />
+          <path d="M20 31L31 33" strokeWidth="4" />
+        </>
+      )}
+      {name === 'shop' && (
+        <>
+          <path d="M10 22H54V55H10Z" fill="#70371b" />
+          <path d="M13 24V52M51 24V52" stroke="#e5994e" strokeWidth="5" />
+          <path d="M8 41H56V57H8Z" fill={url('wood')} />
+          <circle fill={url('red')} cx="22" cy="38" r="6" />
+          <circle fill={url('green')} cx="32" cy="36" r="7" />
+          <circle fill={url('gold')} cx="41" cy="38" r="6" />
+          <path fill="#ffba58" d="M5 42H59V48H5Z" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <path
+              key={i}
+              fill={i % 2 ? '#fff5cd' : url('red')}
+              d={'M' + (12 + 8 * i) + ' 8h8L' + (15.8 + i * 10.8) + ' 23v3q-5.4 9-10.8 0v-3Z'}
+              strokeWidth="1.65"
+            />
+          ))}
+        </>
+      )}
+      {name === 'sprout' && (
+        <>
+          <path d="M32 50Q28 26 40 19" stroke="#3b7b24" strokeWidth="5" />
+          <path
+            d="M30 38Q7 40 5 16Q30 15 30 38M34 28Q33 5 59 5Q58 29 34 28"
+            fill={url('green')}
+            stroke="#317224"
+          />
+          <path d="M8 55Q10 43 23 45Q32 37 41 45Q54 44 57 55Z" fill={url('wood')} />
+        </>
+      )}
+      {name === 'time' && (
+        <>
+          <circle cx="32" cy="32" r="25" fill="#fffdf3" stroke="#bb6e26" strokeWidth="6" />
+          <path d="M32 16V33L43 40" strokeWidth="5" />
+        </>
+      )}
+      {(name === 'sound' || name === 'mute') && (
+        <>
+          <path fill={url('gold')} d="M6 24H17L33 10V54L17 41H6Z" />
+          {name === 'sound' ? (
+            <path d="M42 22Q51 32 42 42M50 14Q67 32 50 50" strokeWidth="5" stroke="#427d21" />
+          ) : (
+            <path strokeWidth="6" stroke="#cd3922" d="M43 23L58 41M58 23L43 41" />
+          )}
+        </>
+      )}
+    </svg>
+  )
+}

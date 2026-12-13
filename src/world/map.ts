@@ -1,3 +1,4 @@
+import { beds } from '../GAME_CONFIG'
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clearShapes, Model, pi, random } from './model'
@@ -199,32 +200,38 @@ export async function makeFarm() {
     flower(-1.5 + i * 0.309, -3.623, 0.77)
   }
 
-  const rows = [
-    ['wheat', 'wheat', 'lettuce'],
-    ['wheat', 'wheat', 'empty'],
-    ['pumpkin', 'empty', 'lettuce'],
-  ]
-  rows.forEach((row, j) =>
-    row.forEach((crop, i) => {
-      const x = -2.59 + i * 2.08,
-        z = 2.743 + j * 1.632
-      place('plot', x, z)
-      ground.shadow(x, z, 1.67, 1.29)
-      if (crop === 'empty') return
-      const n = crop === 'wheat' ? 5 : 3
-      for (let a = 0; a < n; a++)
-        for (let b = 0; b < n - 1; b++) {
+  const sheaves = new T.InstancedMesh(templates.wheat, mat, 20 * beds.length)
+  sheaves.name = 'wheat'
+  sheaves.receiveShadow = true
+  sheaves.frustumCulled = false
+  root.add(sheaves)
+  const extra = random(179)
+  beds.forEach(({ x, z, initial }, id) => {
+    place('plot', x, z)
+    ground.shadow(x, z, 1.67, 1.29)
+    // Keep the landscape seed and the original ornamental vegetables.
+    if (initial === 'lettuce' || initial === 'pumpkin') {
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 2; j++)
           place(
-            crop,
-            x + ((a - (n - 1) / 2) * 1.78) / n,
-            z + ((b - (n - 2) / 2) * 1.37) / (n - 1),
+            initial,
+            x + ((i - 1) * 1.78) / 3,
+            z + ((j - 0.5) * 1.37) / 2,
             0.93 + r() * 0.14,
             r() * 6,
             0.22,
           )
-        }
-    }),
-  )
+    }
+    const rng = initial === 'wheat' ? r : extra
+    for (let i = 0; i < 5; i++)
+      for (let j = 0; j < 4; j++) {
+        transform.position.set(x + ((i - 2) * 1.78) / 5, 0.22, z + ((j - 1.5) * 1.37) / 4)
+        transform.scale.setScalar(0.93 + rng() * 0.14)
+        transform.rotation.y = rng() * 6
+        transform.updateMatrix()
+        sheaves.setMatrixAt(id * 20 + i * 4 + j, transform.matrix)
+      }
+  })
 
   // Water plants and stones follow the same contour as the surface.
   for (let i = 0; i < 61; i++) {
@@ -289,7 +296,7 @@ export async function makeFarm() {
   for (const [id, items] of batches) {
     const mesh = new T.InstancedMesh(templates[id], mat, items.length)
     mesh.name = id
-    mesh.castShadow = !['grass', 'ripple', 'reeds', 'lily', 'duck'].includes(id)
+    mesh.castShadow = !['grass', 'ripple', 'reeds', 'lily', 'duck', 'lettuce', 'pumpkin'].includes(id)
     mesh.receiveShadow = true
     items.forEach((m, i) => mesh.setMatrixAt(i, m))
     mesh.computeBoundingSphere()

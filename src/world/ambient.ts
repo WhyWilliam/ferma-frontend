@@ -119,6 +119,7 @@ export function ambient(root: T.Group, reduced: boolean) {
       while (obj.parent !== root && obj.parent) obj = obj.parent
       if (obj === barn && clock.value - barnTime > 2.86) barnTime = clock.value
       if (obj === home && clock.value - houseTime > 2.86) houseTime = clock.value
+      return obj.name
     },
     update(t: number, cam: T.Camera) {
       clock.value = t

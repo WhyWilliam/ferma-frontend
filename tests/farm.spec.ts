@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 async function open(page: Page) {
   // Freeze only ambient motion for pixel-exact camera comparisons.
-  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   page.on('console', (msg) => {
@@ -15,7 +15,7 @@ async function open(page: Page) {
   const reset = page.getByRole('button', { name: 'Вернуть исходный вид' })
   await expect(reset).toBeVisible({ timeout: 20000 })
   // Canvas screenshots include the overlay. Exclude its gradient dithering from scene comparisons.
-  const snap = () => page.locator('canvas').screenshot({ style: 'button {visibility:hidden!important}' })
+  const snap = () => page.locator('canvas').screenshot({ style: 'button,.hud {visibility:hidden!important}' })
   const original = await snap()
   expect(original.length).toBeGreaterThan(50000)
   async function settled() {
@@ -54,12 +54,14 @@ test('Обзор, порог перетаскивания, границы, ко�
     await page.mouse.up()
     return settled()
   }
-  expect((await drag(500, 340, 503, 342)).equals(original)).toBeTruthy()
+  // Test taps on a path, since the wheat now responds to taps.
+  expect((await drag(597, 308, 600, 310)).equals(original)).toBeTruthy()
   const moved = await drag(500, 340, 711, 391)
   expect(moved.equals(original)).toBeFalsy()
-  const limit = await drag(85, 30, 1020, 650)
+  await expect(page.locator('.actions .harvest')).toHaveText('Собрать 4')
+  const limit = await drag(85, 115, 1020, 650)
   expect(limit.equals(moved)).toBeFalsy()
-  expect((await drag(85, 30, 1020, 650)).equals(limit)).toBeTruthy()
+  expect((await drag(85, 115, 1020, 650)).equals(limit)).toBeTruthy()
   await home()
   await page.mouse.move(576, 340)
   await page.mouse.wheel(0, -1500)

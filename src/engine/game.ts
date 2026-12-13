@@ -1,3 +1,5 @@
+import { fields } from '../world/fields'
+import type { Session } from '../game/session'
 import { animals } from '../world/animals'
 import * as T from 'three'
 import { ambient } from '../world/ambient'
@@ -20,7 +22,12 @@ function release(scene: T.Object3D) {
   }
 }
 
-export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (message: string) => void) {
+export function startGame(
+  canvas: HTMLCanvasElement,
+  session: Session,
+  ready: () => void,
+  fail: (message: string) => void,
+) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
   renderer.setClearColor(0x9ac44a)
   renderer.shadowMap.enabled = true
@@ -37,6 +44,7 @@ export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (m
   sun.shadow.bias = -0.00015
   scene.add(sky, sun)
   let instances: Awaited<ReturnType<typeof makeFarm>>['instances'] | undefined
+  let crops: ReturnType<typeof fields>
   let wildlife: ReturnType<typeof animals>
   let atmosphere: ReturnType<typeof ambient>
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -55,7 +63,14 @@ export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (m
     if (!stopped && !frame && !document.hidden && loaded) frame = requestAnimationFrame(draw)
   }
   const controls = new FarmCamera(canvas, invalidate, (p) => {
-    if (!reduced) atmosphere?.tap(p, canvas, controls.camera)
+    if (!crops) return
+    const id = crops.pick(p, controls.camera)
+    if (id >= 0) {
+      session.pick?.(id)
+      return
+    }
+    const target = atmosphere.tap(p, canvas, controls.camera)
+    session.pick?.(target === 'barn' ? 'barn' : null)
   })
   function draw(time: number) {
     frame = 0
@@ -87,6 +102,7 @@ export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (m
     }
     if (!reduced) seconds += dt
     atmosphere.update(seconds, controls.camera)
+    crops.update(Date.now(), controls.camera)
     if (!reduced) wildlife(dt, controls.camera, economy)
     shadowBuffersInUse = baking
     renderer.render(scene, controls.camera)
@@ -110,6 +126,8 @@ export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (m
     renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
     controls.resize(w, h)
   }
+  const unsubscribe = session.subscribe(invalidate)
+  const reducedTick = reduced ? window.setInterval(invalidate, 250) : undefined
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
   resize()
@@ -135,6 +153,7 @@ export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (m
       }
       wildlife = animals(world)
       atmosphere = ambient(world, reduced)
+      crops = fields(world, session, canvas, reduced)
       scene.add(world)
       loaded = true
       restore()
@@ -149,6 +168,8 @@ export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (m
       stopped = true
       cancelAnimationFrame(frame)
       controls.dispose()
+      unsubscribe()
+      clearInterval(reducedTick)
       observer.disconnect()
       document.removeEventListener('visibilitychange', resume)
       canvas.removeEventListener('webglcontextrestored', restore)

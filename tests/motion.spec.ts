@@ -62,7 +62,9 @@ test('Живая сцена, нажатие, пауза и возобновле�
   const blades = await sample(72, 134, 147, 98)
   const door = await sample(336, 183, 68, 61)
   await page.mouse.click(367, 190)
-  await page.waitForTimeout(880)
+  await expect(page.getByRole('dialog', { name: 'Склад' })).toBeVisible()
+  await page.getByRole('button', { name: 'Закрыть' }).click()
+  await page.waitForTimeout(650)
   expect((await sample(336, 183, 68, 61)).equals(door)).toBeFalsy()
   expect((await sample(72, 134, 147, 98)).equals(blades)).toBeFalsy()
   const n = await frames(),
