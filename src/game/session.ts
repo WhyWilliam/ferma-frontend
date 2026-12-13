@@ -8,6 +8,7 @@ export function restore(raw: string | null): FarmState {
   const data = JSON.parse(raw)
   const valid = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
   if (
+    (data.xp !== undefined && !valid(data.xp)) ||
     !valid(data.coins) ||
     !valid(data.stock?.wheat) ||
     !Object.values(data.stock).every(valid) ||

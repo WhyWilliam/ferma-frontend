@@ -1,5 +1,20 @@
 import { useId } from 'react'
-export type Art = 'wheat' | 'coin' | 'shop' | 'barn' | 'box' | 'sprout' | 'sound' | 'mute' | 'time'
+export type Art =
+  | 'wheat'
+  | 'coin'
+  | 'shop'
+  | 'barn'
+  | 'box'
+  | 'sprout'
+  | 'sound'
+  | 'mute'
+  | 'time'
+  | 'star'
+  | 'settings'
+  | 'trophy'
+  | 'camera'
+  | 'plan'
+  | 'lock'
 export function Icon({ name, size = 32 }: { name: Art; size?: number }) {
   const id = useId()
   const url = (s: string) => 'url(#' + id + s + ')'
@@ -44,6 +59,85 @@ export function Icon({ name, size = 32 }: { name: Art; size?: number }) {
           </linearGradient>
         ))}
       </defs>
+      {name === 'star' && (
+        <>
+          <path
+            d="M27 7Q32 -1 37 7L44 18L57 21Q65 23 59 30L50 40L51 54Q51 62 44 59L32 53L20 59Q13 62 13 54L14 40L5 30Q-1 23 7 21L20 18Z"
+            fill="#db7516"
+            transform="translate(0 2)"
+          />
+          <path
+            d="M27 6Q32 -1 37 6L44 17L57 20Q65 22 59 29L49 39L50 52Q51 60 44 57L32 51L20 57Q13 60 14 52L15 39L5 29Q-1 22 7 20L20 17Z"
+            fill={url('gold')}
+            stroke="#b6550a"
+          />
+          <path d="M9 24L22 21L30 8" stroke="#fffacc" strokeWidth="4" />
+        </>
+      )}
+      {name === 'settings' && (
+        <>
+          <path
+            fill={url('wood')}
+            strokeWidth="3"
+            d="M26 4H38L40 12L45 14L52 10L60 20L54 26L55 31L62 35L58 46L50 45L46 50L46 58L35 61L31 54L25 53L20 59L10 52L13 44L9 39L2 38L3 26L11 24L14 19L10 12L20 6L25 12L26 12Z"
+          />
+          <circle cx="32" cy="32" r="13" fill="#8e461c" />
+          <circle cx="32" cy="34" r="10" fill="#ffefbc" />
+          <path d="M17 25Q21 15 33 15" stroke="#ffdb83" strokeWidth="4" />
+        </>
+      )}
+      {name === 'trophy' && (
+        <>
+          <path d="M18 14H5Q2 33 24 34M46 14H59Q62 33 40 34" strokeWidth="7" />
+          <path d="M18 14H5Q2 33 24 34M46 14H59Q62 33 40 34" strokeWidth="3" stroke="#ffbb19" />
+          <path fill={url('gold')} d="M14 9H50Q50 34 36 39L38 47H43V51H21V47H26L28 39Q14 34 14 9Z" />
+          <rect x="11" y="5" width="42" height="7" rx="3.5" fill="#ffcf32" />
+          <path d="M20 16Q20 24 24 29" stroke="#fffab6" strokeWidth="4" />
+          <path
+            d="M32 14L35 20L41 21L36 26L38 32L32 29L26 32L28 26L23 21L29 20Z"
+            fill="#ffeb70"
+            stroke="#cb6f11"
+            strokeWidth="1.6"
+          />
+          <rect x="14" y="50" width="36" height="10" rx="3" fill={url('wood')} />
+          <path d="M25 55H39" stroke="#ffd239" strokeWidth="5" />
+        </>
+      )}
+      {name === 'camera' && (
+        <>
+          <path
+            d="M8 22V14Q8 8 14 8H22M42 8H50Q56 8 56 14V22M56 42V50Q56 56 50 56H42M22 56H14Q8 56 8 50V42"
+            stroke="#904719"
+            strokeWidth="7"
+          />
+          <circle cx="32" cy="32" r="10" fill={url('wood')} strokeWidth="4" />
+          <path d="M27 30L30 27" stroke="#ffdc8d" strokeWidth="3" />
+        </>
+      )}
+      {name === 'plan' && (
+        <>
+          <g transform="rotate(-13 30 33)">
+            <rect x="6" y="10" width="45" height="44" rx="4" fill="#329ad8" stroke="#225182" />
+            <path
+              d="M10 15H46V48H10ZM15 42V33L28 20L40 33V42ZM24 42V33H30V42"
+              stroke="#e4ffff"
+              strokeWidth="2"
+            />
+          </g>
+          <path d="M27 52L31 41L53 8L61 14L39 47Z" fill={url('gold')} />
+          <path d="M27 52L31 41L39 47Z" fill="#fff2ca" />
+          <path d="M50 12L56 4Q58 2 62 8L58 17Z" fill="#e76338" />
+        </>
+      )}
+      {name === 'lock' && (
+        <>
+          <path d="M17 31V21C17 1 47 1 47 21V31" strokeWidth="13" />
+          <path d="M17 31V21C17 1 47 1 47 21V31" stroke="#f9edce" strokeWidth="6" />
+          <rect fill={url('gold')} x="9" y="25" width="46" height="34" rx="8" strokeWidth="4" />
+          <circle cx="32" cy="40" r="5" fill="#784019" />
+          <path d="M32 40V49" strokeWidth="7" />
+        </>
+      )}
       {name === 'wheat' && (
         <>
           <g transform="translate(-6,13) rotate(-23 28 46) scale(.8)">{wheat}</g>

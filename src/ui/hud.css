@@ -25,7 +25,7 @@
   font:
     800 16px/1.2 Nunito,
     sans-serif;
-  color: #5a3219;
+  color: #603719;
   font-variant-numeric: tabular-nums;
 }
 .hud {
@@ -76,45 +76,6 @@
 .hud strong {
   font-weight: 1000;
 }
-.resources {
-  position: absolute;
-  z-index: 3;
-  top: var(--top);
-  left: var(--side);
-  right: var(--right);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.resources > * {
-  height: 44px;
-}
-.resources .wallet,
-.resources #storage {
-  border-radius: 22px;
-  padding: 0 16px 0 0;
-  font-size: 21px;
-  gap: 6px;
-  min-width: 105px;
-  pointer-events: auto;
-  cursor: default;
-}
-.resources #storage {
-  cursor: pointer;
-  gap: 8px;
-  font-size: 15px;
-  line-height: 1;
-  min-width: 123px;
-}
-.wallet .art,
-#storage .art {
-  margin-left: -4px;
-}
-#storage > span {
-  display: grid;
-  gap: 4px;
-  min-width: 60px;
-}
 .track {
   display: block;
   position: relative;
@@ -134,22 +95,6 @@
   transition: width 0.32s ease;
   background: linear-gradient(#c0ed5c, #73c42f 52%, #439526);
   box-shadow: inset 0 1px #eaff827a;
-}
-#storage .track {
-  height: 8px;
-}
-.audioBtn {
-  margin-left: auto;
-  width: 44px;
-}
-.actions {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: var(--bottom);
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
 }
 .hud .primary {
   min-height: 54px;
@@ -187,18 +132,6 @@
   min-width: 25px;
   padding: 4px;
   text-shadow: 0 1px #79380f;
-}
-.actions .marketBtn {
-  min-width: 82px;
-  height: 60px;
-  flex-direction: column;
-  gap: 0;
-  line-height: 1;
-  font-size: 14px;
-  padding-bottom: 7px;
-}
-.marketBtn .art {
-  margin-top: -10px;
 }
 .pin {
   position: absolute;
@@ -521,7 +454,8 @@ h3 {
 }
 .toast {
   position: absolute;
-  top: calc(var(--top) + 60px);
+  top: calc(var(--top) + 82px);
+  pointer-events: none;
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
@@ -553,53 +487,6 @@ h3 {
   }
 }
 @media (max-width: 640px) {
-  .resources {
-    gap: 9px;
-  }
-  .resources .wallet,
-  .resources #storage {
-    font-size: 18px;
-    height: 41px;
-    padding-right: 12px;
-    min-width: 0;
-  }
-  .resources #storage {
-    font-size: 14px;
-  }
-  .actions {
-    gap: 7px;
-  }
-  .actions .primary {
-    font-size: 16px;
-    min-height: 50px;
-    padding: 0 9px;
-    gap: 3px;
-    border-radius: 15px;
-  }
-  .actions .art {
-    width: 26px !important;
-    height: 27px !important;
-  }
-  .actions .marketBtn {
-    min-width: 58px;
-    font-size: 12px;
-    height: 52px;
-  }
-  .actions .marketBtn .art {
-    width: 39px !important;
-    height: 40px !important;
-  }
-  .harvest b {
-    min-width: 22px;
-    font-size: 13px;
-  }
-  main button:is(.camera, .music) {
-    bottom: calc(var(--bottom) + 71px);
-    right: var(--right);
-    height: 45px;
-    width: 45px;
-    padding: 6px;
-  }
   .panel {
     padding-left: 14px;
     padding-right: 14px;
@@ -611,14 +498,6 @@ h3 {
   }
 }
 @media (max-width: 360px) {
-  .actions .primary {
-    font-size: 14px;
-    padding: 0 6px;
-  }
-  .actions .primary .art {
-    width: 22px !important;
-    height: 22px !important;
-  }
   .quantity {
     grid-template-columns: 40px 1fr 40px auto;
     gap: 4px;
@@ -640,20 +519,6 @@ h3 {
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .resources {
-    zoom: 0.86;
-  }
-  .actions {
-    zoom: 0.81;
-    left: var(--side);
-    transform: none;
-  }
-  main button:is(.camera, .music) {
-    bottom: var(--bottom);
-  }
-  .panel.field {
-    width: 310px;
-  }
   .field {
     justify-items: end;
   }

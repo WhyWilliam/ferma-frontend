@@ -1,7 +1,8 @@
-import { balance as cfg, beds } from '../GAME_CONFIG'
+import { balance as cfg, beds, progression } from '../GAME_CONFIG'
 
 export type Stock = Record<string, number>
 export interface FarmState {
+  xp: number
   coins: number
   stock: Stock
   planted: (number | null)[]
@@ -10,6 +11,7 @@ export interface FarmState {
 }
 export function initialState(): FarmState {
   return {
+    xp: 0,
     coins: cfg.initialCoins,
     stock: { wheat: 0 },
     planted: beds.map((b) => (b.initial === 'wheat' ? 0 : null)),
@@ -101,5 +103,24 @@ export function transaction(current: FarmState, a: Action, now: number) {
       s.effects = !s.effects
       break
   }
-  return { state: s, collected }
+  const earned = collected.length * progression.wheatXp
+  s.xp += earned
+  if (!Number.isSafeInteger(s.xp)) throw Error('Не удалось начислить опыт')
+  return { state: s, collected, earned }
+}
+
+export function levelProgress(xp: number) {
+  const levels = progression.levels
+  let index = 0
+  while (index + 1 < levels.length && xp >= levels[index + 1].xp) index++
+  const current = levels[index],
+    next = levels[index + 1]
+  return {
+    level: index + 1,
+    frame: current.frame,
+    name: current.name,
+    value: xp - current.xp,
+    goal: next ? next.xp - current.xp : null,
+    remaining: next ? next.xp - xp : 0,
+  }
 }

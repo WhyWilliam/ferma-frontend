@@ -7,15 +7,19 @@ import {
   timer,
   readyBeds,
   inventory,
+  levelProgress,
   maximum,
   type FarmState,
   type Action,
 } from '../game/systems'
 import { prepareEffect, rustle, releaseEffect } from '../audio/harvest'
 import { Icon } from './Icon'
+import { Music } from '../audio/Music'
+import { Player, LevelInfo, LevelUp, Settings, useDisplay } from './Player'
 import './hud.css'
+import './screen.css'
 
-type Panel = 'barn' | 'buy' | 'sell' | number | null
+type Panel = 'barn' | 'buy' | 'sell' | 'level' | 'ranks' | 'settings' | number | null
 const count = (n: number) => n.toLocaleString('ru-RU')
 function Bar({ value }: { value: number }) {
   return (
@@ -213,8 +217,15 @@ function fly(ids: number[]) {
   })
 }
 
-export function Hud({ session }: { session: Session }) {
+export function Hud({ session, reset }: { session: Session; reset: () => void }) {
   const state = useSyncExternalStore(session.subscribe, session.get)
+  const display = useDisplay()
+  const preferences = useRef(display.values)
+  useEffect(() => {
+    preferences.current = display.values
+  }, [display.values])
+  const [promotion, setPromotion] = useState<number | null>(null)
+  const promotionTimer = useRef<number | undefined>(undefined)
   const [panel, setPanel] = useState<Panel>(null),
     [now, tick] = useState(Date.now)
   const [notice, setNotice] = useState('')
@@ -235,19 +246,29 @@ export function Hud({ session }: { session: Session }) {
     busy.current = true
     if (a.kind === 'harvest' && session.get().effects) prepareEffect()
     try {
-      const { collected, state: next } = await session.apply(a)
+      const { collected, state: next, earned } = await session.apply(a)
       tick(Date.now())
       if (a.kind === 'plant' || a.kind === 'harvest') open(null)
       if (a.kind === 'harvest' && collected.length) {
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) fly(collected)
+        if (preferences.current.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+          fly(collected)
         lastCut.current = performance.now()
         if (next.effects) rustle()
-        notify(
-          '+' +
-            collected.length * cfg.wheatYield +
-            ' пшеницы' +
-            (collected.length < a.ids.length ? ' · Склад заполнен' : ''),
-        )
+        const partial = collected.length < a.ids.length
+        if (levelProgress(next.xp).level > levelProgress(next.xp - earned).level) {
+          clearTimeout(promotionTimer.current)
+          setPromotion(next.xp)
+          promotionTimer.current = window.setTimeout(() => setPromotion(null), 3100)
+        }
+        if (preferences.current.rewards || partial)
+          notify(
+            '+' +
+              collected.length * cfg.wheatYield +
+              ' пшеницы · +' +
+              earned +
+              ' опыта' +
+              (partial ? ' · Склад заполнен' : ''),
+          )
       }
 
       if (a.kind === 'trade')
@@ -299,6 +320,7 @@ export function Hud({ session }: { session: Session }) {
     return () => {
       clearInterval(timerId)
       clearTimeout(timeout.current)
+      clearTimeout(promotionTimer.current)
       session.pick = undefined
       window.removeEventListener('keydown', close)
       window.removeEventListener('storage', refresh)
@@ -317,14 +339,26 @@ export function Hud({ session }: { session: Session }) {
     market = panel === 'buy' || panel === 'sell'
   const p = field ? growth(state.planted[panel], now) : -1
   const cost = cfg.plantCost
+  const title = field
+    ? 'Грядка ' + (panel + 1)
+    : market
+      ? 'Рынок'
+      : panel === 'settings'
+        ? 'Настройки'
+        : panel === 'level'
+          ? 'Мой уровень'
+          : panel === 'ranks'
+            ? 'Уровни фермы'
+            : 'Склад'
   return (
-    <div className="hud">
+    <div className="hud" data-motion={display.values.motion} data-markers={display.values.markers}>
+      <Player xp={state.xp} open={() => open('level')} />
       <header className="resources">
         <div className="wallet" aria-label="Баланс">
           <Icon name="coin" size={43} />
           <b data-testid="coins">{count(state.coins)}</b>
         </div>
-        <button id="storage" aria-label="Склад" onClick={() => open('barn')}>
+        <div id="storage" aria-label="Заполненность склада">
           <Icon name="barn" size={44} />
           <span>
             <b>
@@ -332,7 +366,26 @@ export function Hud({ session }: { session: Session }) {
             </b>
             <Bar value={used / cfg.capacity} />
           </span>
+        </div>
+      </header>
+      <div className="rail leftRail">
+        <button aria-label="Настройки" title="Настройки" onClick={() => open('settings')}>
+          <Icon name="settings" />
         </button>
+        <button aria-label="Уровни фермы" title="Уровни фермы" onClick={() => open('ranks')}>
+          <Icon name="trophy" />
+        </button>
+      </div>
+      <div className="rail rightRail">
+        <button
+          className="camera"
+          aria-label="Вернуть исходный вид"
+          title="Вернуть исходный вид"
+          onClick={reset}
+        >
+          <Icon name="camera" />
+        </button>
+        <Music />
         <button
           className="audioBtn"
           aria-label={state.effects ? 'Выключить звуки' : 'Включить звуки'}
@@ -341,7 +394,7 @@ export function Hud({ session }: { session: Session }) {
         >
           <Icon name={state.effects ? 'sound' : 'mute'} size={27} />
         </button>
-      </header>
+      </div>
       {beds.map((_, id) => (
         <Mark key={id} id={id} p={growth(state.planted[id], now)} selected={panel === id} />
       ))}
@@ -349,6 +402,10 @@ export function Hud({ session }: { session: Session }) {
         <button className="marketBtn" onClick={() => open('buy')}>
           <Icon name="shop" size={45} />
           Рынок
+        </button>
+        <button className="marketBtn" onClick={() => open('barn')}>
+          <Icon name="barn" size={45} />
+          Склад
         </button>
         <button className="primary" disabled={empty < 0} onClick={() => open(empty)}>
           <Icon name="sprout" size={32} />
@@ -361,6 +418,18 @@ export function Hud({ session }: { session: Session }) {
         >
           <Icon name="wheat" size={31} />
           Собрать <b>{ready.length}</b>
+        </button>
+        <button
+          className="marketBtn locked"
+          disabled
+          title="Стройка пока недоступна"
+          aria-label="Стройка пока недоступна"
+        >
+          <Icon name="plan" size={45} />
+          Стройка
+          <span>
+            <Icon name="lock" size={20} />
+          </span>
         </button>
       </nav>
       {panel !== null && (
@@ -378,12 +447,16 @@ export function Hud({ session }: { session: Session }) {
             key={field ? 'field' : market ? 'market' : 'barn'}
           >
             <div className="title">
-              <h2 id="dialogTitle">{field ? 'Грядка ' + (panel + 1) : market ? 'Рынок' : 'Склад'}</h2>
+              <h2 id="dialogTitle">{title}</h2>
               <button className="close" aria-label="Закрыть" onClick={() => open(null)}>
                 ×
               </button>
             </div>
-            {market ? (
+            {panel === 'settings' ? (
+              <Settings {...display} />
+            ) : panel === 'level' || panel === 'ranks' ? (
+              <LevelInfo xp={state.xp} all={panel === 'ranks'} more={() => open('ranks')} />
+            ) : market ? (
               <Market key={panel} state={state} buy={panel === 'buy'} open={open} act={act} />
             ) : panel === 'barn' ? (
               <Store state={state} open={open} />
@@ -433,6 +506,7 @@ export function Hud({ session }: { session: Session }) {
           </section>
         </div>
       )}
+      {promotion !== null && panel === null && <LevelUp xp={promotion} />}
       {notice && (
         <div className="toast" role="status" key={notice}>
           {notice}

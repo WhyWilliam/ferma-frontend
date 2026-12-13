@@ -25,6 +25,23 @@ export const balance = {
 
 export const motionConfig = { reducedQuality: false, fps: 60, economyFps: 30, wind: 1, cowSpeed: 0.39 }
 
+// Provisional cumulative thresholds. Each level unlocks its portrait trim.
+export const progression = {
+  wheatXp: 10,
+  levels: [
+    { xp: 0, frame: '#ffc34c', name: 'Мёд' },
+    { xp: 50, frame: '#91d645', name: 'Клевер' },
+    { xp: 130, frame: '#48cdb3', name: 'Мята' },
+    { xp: 250, frame: '#ff9863', name: 'Абрикос' },
+    { xp: 430, frame: '#f37a78', name: 'Земляника' },
+    { xp: 680, frame: '#76c7f5', name: 'Незабудка' },
+    { xp: 1000, frame: '#eb9236', name: 'Янтарь' },
+    { xp: 1400, frame: '#35b579', name: 'Изумруд' },
+    { xp: 1900, frame: '#d44d4e', name: 'Рябина' },
+    { xp: 2500, frame: '#ffe046', name: 'Золотой колос' },
+  ],
+}
+
 export const beds = [
   'wheat',
   'wheat',
