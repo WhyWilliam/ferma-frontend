@@ -148,12 +148,13 @@ export function windmill() {
   m.ball('#f4b433', 0, 4.35, 0, 0.143)
   m.box(dark, 0, 0.636, 0.956, 0.674, 1.29, 0.19)
   m.cyl(metal, 0, 2.946, 1.121, 0.141, 0.161, 0.88, 10, pi / 2)
+  const blades = new Model()
   for (let i = 0; i < 4; i++) {
     const a = (i * pi) / 2 + 0.63
     const c = Math.cos(a),
       s = Math.sin(a)
-    m.box(wood, 1.125 * c, 2.946 + 1.125 * s, 1.5, 2.25, 0.122, 0.103, 0, 0, a)
-    m.box(
+    blades.box(wood, 1.125 * c, 2.946 + 1.125 * s, 1.5, 2.25, 0.122, 0.103, 0, 0, a)
+    blades.box(
       '#ffefbb',
       1.436 * c - 0.216 * s,
       2.946 + 1.436 * s + 0.216 * c,
@@ -167,9 +168,9 @@ export function windmill() {
     )
     for (let j = 0; j < 5; j++) {
       const d = 0.71 + j * 0.371
-      m.box('#c9853e', d * c - 0.225 * s, 2.946 + d * s + 0.225 * c, 1.543, 0.044, 0.465, 0.064, 0, 0, a)
+      blades.box('#c9853e', d * c - 0.225 * s, 2.946 + d * s + 0.225 * c, 1.543, 0.044, 0.465, 0.064, 0, 0, a)
     }
   }
-  m.cyl('#f8ba37', 0, 2.946, 1.596, 0.145, 0.209, 0.191, 12, pi / 2)
-  return m.finish()
+  blades.cyl('#f8ba37', 0, 2.946, 1.596, 0.145, 0.209, 0.191, 12, pi / 2)
+  return { base: m.finish(), rotor: blades.finish().translate(0, -2.946, -1.5) }
 }

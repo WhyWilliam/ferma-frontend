@@ -120,19 +120,22 @@ export function barn() {
     m.box(ivory, 1.76 * s, 2.05, 0, 0.12, 0.16, z * 2)
     for (const r of sides) m.box(ivory, 1.69 * s, 1.08, z * r, 0.16, 2.16, 0.19)
     m.box(ivory, s * 0.99, 1.02, z + 0.12, 0.15, 2.04, 0.18)
-    m.box('#b5201c', s * 0.47, 1, z + 0.13, 0.91, 1.92, 0.1)
-    for (let i = 0; i < 5; i++) m.box(reds[i % 4], s * (0.12 + i * 0.17), 0.97, z + 0.191, 0.154, 1.77, 0.04)
+    const door = m.part(s < 0 ? 'leftDoor' : 'rightDoor')
+    m.box('#482326', s * 0.46, 0.96, z + 0.059, 0.93, 1.9, 0.021)
+    door.box('#b5201c', s * 0.47, 1, z + 0.13, 0.91, 1.92, 0.1)
+    for (let i = 0; i < 5; i++)
+      door.box(reds[i % 4], s * (0.12 + i * 0.17), 0.97, z + 0.191, 0.154, 1.77, 0.04)
     for (const t of sides)
-      m.beam(
+      door.beam(
         ivory,
         [s * 0.04, t > 0 ? 0.16 : 1.75, z + 0.235],
         [s * 0.89, t > 0 ? 1.75 : 0.16, z + 0.235],
         0.097,
         0.07,
       )
-    m.box(ivory, s * 0.05, 0.95, z + 0.25, 0.075, 1.8, 0.075)
-    m.ball(dark, s * 0.15, 0.96, z + 0.31, 0.055)
-    for (const h of [0.33, 1.64]) m.box('#523336', s * 0.86, h, z + 0.292, 0.27, 0.078, 0.05)
+    door.box(ivory, s * 0.05, 0.95, z + 0.25, 0.075, 1.8, 0.075)
+    door.ball(dark, s * 0.15, 0.96, z + 0.31, 0.055)
+    for (const h of [0.33, 1.64]) door.box('#523336', s * 0.86, h, z + 0.292, 0.27, 0.078, 0.05)
     m.beam(ivory, [s * 0.95, 2.14, z + 0.085], [s * 1.52, 2.75, z + 0.085], 0.095, 0.12)
   }
   for (const k of [-1.12, 0.92]) windowBox(m, 1.76, 1.28, k, true)
@@ -178,12 +181,13 @@ export function cottage() {
     windowBox(m, 1.87, 1.2, s * 0.79, true, true)
   }
   m.box(dark, 0, 1.06, z + 0.075, 1.01, 1.72, 0.16)
-  m.box(teal, 0, 1.05, z + 0.18, 0.84, 1.6, 0.1)
-  for (let i = 0; i < 4; i++) m.box('#369482', -0.31 + i * 0.207, 0.75, z + 0.24, 0.18, 0.91, 0.04)
-  m.box(ivory, 0, 1.49, z + 0.24, 0.57, 0.53, 0.05)
-  m.box(glass, 0, 1.49, z + 0.28, 0.45, 0.4, 0.04)
-  m.box(ivory, 0, 1.49, z + 0.31, 0.048, 0.4, 0.04)
-  m.ball('#ffac16', 0.29, 1.05, z + 0.31, 0.069)
+  const door = m.part('houseDoor')
+  door.box(teal, 0, 1.05, z + 0.18, 0.84, 1.6, 0.1)
+  for (let i = 0; i < 4; i++) door.box('#369482', -0.31 + i * 0.207, 0.75, z + 0.24, 0.18, 0.91, 0.04)
+  door.box(ivory, 0, 1.49, z + 0.24, 0.57, 0.53, 0.05)
+  door.box(glass, 0, 1.49, z + 0.28, 0.45, 0.4, 0.04)
+  door.box(ivory, 0, 1.49, z + 0.31, 0.048, 0.4, 0.04)
+  door.ball('#ffac16', 0.29, 1.05, z + 0.31, 0.069)
   for (let i = 0; i < 3; i++)
     m.box(
       ['#b48258', '#dbab77', '#f7c68c'][i],

@@ -11,6 +11,9 @@ export class FarmCamera {
   private view = this.goal.clone()
   private pointers = new Map<number, Vector2>()
   private start = new Vector2()
+  private velocity = new Vector2()
+  private sampleTime = 0
+  private pinched = false
   private dragged = false
   private cleanup = new AbortController()
 
@@ -32,6 +35,7 @@ export class FarmCamera {
     this.pointers.clear()
   }
   reset() {
+    this.velocity.set(0, 0)
     this.goal.set(0, 0, 1)
     this.wake()
   }
@@ -51,6 +55,10 @@ export class FarmCamera {
   }
   private down = (e: PointerEvent) => {
     if (e.button !== 0) return
+    if (this.pointers.size >= 2) return
+    this.pinched = this.pointers.size > 0
+    this.velocity.set(0, 0)
+    this.sampleTime = e.timeStamp
     this.canvas.setPointerCapture(e.pointerId)
     this.pointers.set(e.pointerId, new Vector2(e.clientX, e.clientY))
     this.start.set(e.clientX, e.clientY)
@@ -60,6 +68,8 @@ export class FarmCamera {
     const p = this.pointers.get(e.pointerId)
     if (!p) return
     this.pointers.delete(e.pointerId)
+    if (this.pinched || e.type !== 'pointerup' || e.timeStamp - this.sampleTime > 85) this.velocity.set(0, 0)
+    if (!this.pointers.size) this.wake()
     if (e.type === 'pointerup' && !this.dragged && this.start.distanceTo(p) < cfg.dragThreshold)
       this.onTap?.(p)
   }
@@ -76,6 +86,14 @@ export class FarmCamera {
       const ratio = Math.max(2, next.distanceTo(other)) / Math.max(2, prev.distanceTo(other))
       this.zoom(ratio, (other.x + prev.x) / 2, (other.y + prev.y) / 2)
     }
+    const elapsed = Math.max(8, e.timeStamp - this.sampleTime)
+    if (!this.pinched) {
+      const k = -1000 / (elapsed * this.unit * this.goal.z)
+      this.velocity.x = 0.45 * this.velocity.x + 0.55 * dx * k
+      this.velocity.y = 0.45 * this.velocity.y + 0.55 * dy * k
+      this.velocity.clampLength(0, 12)
+    }
+    this.sampleTime = e.timeStamp
     this.goal.x -= dx / (this.unit * this.goal.z)
     this.goal.y -= dy / (this.unit * this.goal.z)
     prev.copy(next)
@@ -89,6 +107,7 @@ export class FarmCamera {
     this.goal.z = z
   }
   private wheel = (e: WheelEvent) => {
+    this.velocity.set(0, 0)
     e.preventDefault()
     const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
     this.zoom(Math.exp(-delta * 0.00132), e.clientX, e.clientY)
@@ -98,7 +117,14 @@ export class FarmCamera {
   update(dt: number) {
     const v = this.view,
       cam = this.camera
-    v.lerp(this.goal, 1 - Math.exp(-dt * 20))
+    if (this.pointers.size === 0 && this.velocity.lengthSq() > 0.001) {
+      const fade = Math.exp(-10 * dt)
+      this.goal.x += (this.velocity.x * (1 - fade)) / 10
+      this.goal.y += (this.velocity.y * (1 - fade)) / 10
+      this.velocity.multiplyScalar(fade)
+      this.constrain()
+    }
+    v.lerp(this.goal, 1 - Math.exp(-dt * (this.pointers.size ? 26 : 17)))
     const moving = v.distanceToSquared(this.goal) > 0.0000003
     if (!moving) v.copy(this.goal)
     const c = Math.cos(cfg.yaw),

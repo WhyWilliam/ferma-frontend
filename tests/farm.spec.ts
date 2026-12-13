@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 
 async function open(page: Page) {
+  // Freeze only ambient motion for pixel-exact camera comparisons.
+  await page.emulateMedia({reducedMotion:'reduce'})
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   page.on('console', (msg) => {

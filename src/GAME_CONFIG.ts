@@ -10,3 +10,5 @@ export const cameraConfig = {
   pixelRatio: 1.65,
 }
 export const balance = { wheatSeconds: 60, feedWheat: 2, milkSeconds: 90, milkYield: 1 }
+
+export const motionConfig = { reducedQuality: false, fps: 60, economyFps: 30, wind: 1, cowSpeed: 0.39 }

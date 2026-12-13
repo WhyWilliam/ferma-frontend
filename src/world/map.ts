@@ -21,7 +21,7 @@ export async function makeFarm() {
   ] as const
   await Promise.all(
     buildings.map(async ([name, x, z, rot, scale]) => {
-      const glb = await loader.loadAsync(import.meta.env.BASE_URL + 'models/' + name + '.glb')
+      const glb = await loader.loadAsync(import.meta.env.BASE_URL + 'models/' + name + '.glb?rig=2')
       const obj = glb.scene
       obj.name = name
       obj.position.set(x, 0, z)
@@ -31,7 +31,7 @@ export async function makeFarm() {
         if (m instanceof T.Mesh) {
           m.material.dispose()
           m.material = mat
-          m.castShadow = true
+          m.castShadow = name !== 'cow' && !m.name.endsWith('Door')
           m.receiveShadow = true
         }
       })
@@ -41,10 +41,18 @@ export async function makeFarm() {
   ground.shadow(-5.48, -2.16, 3.55, 3.65)
   ground.shadow(0.64, -6.11, 3.46, 3.1)
   ground.shadow(-0.25, -0.2, 1.23)
-  ground.shadow(6.36, -0.69, 1.06, 1.34)
 
   const ripple = new Model()
   ripple.ball('#abf6e8', 0, 0.061, 0, 0.19, 0.008, 0.024, 0, 6)
+  const mill = prop.windmill()
+  const hub = new T.Group()
+  hub.position.set(-10.29, 0, 2.88)
+  hub.rotation.y = 0.41
+  const rotor = new T.Mesh(mill.rotor, mat)
+  rotor.name = 'rotor'
+  rotor.position.set(0, 2.946, 1.5)
+  hub.add(rotor)
+  root.add(hub)
   const templates: Record<string, T.BufferGeometry> = {
     bush: flora.bush(),
     grass: flora.tuft(),
@@ -62,7 +70,7 @@ export async function makeFarm() {
     lily: prop.lily(),
     ripple: ripple.finish(),
     cart: prop.cart(),
-    mill: prop.windmill(),
+    mill: mill.base,
   }
   for (let i = 0; i < 5; i++) templates['tree' + i] = flora.tree(i)
   for (let i = 0; i < 3; i++) {
@@ -275,11 +283,13 @@ export async function makeFarm() {
       if (Math.hypot(x, z) < 34 || Math.hypot(x, z) > 54 || r() < 0.23 || ground.onPath(x, z, 1.31)) continue
       tree(x, z, r() < 0.55 ? 1 : r() < 0.64 ? 3 : 2, 0.77 + r() * 0.58)
     }
-  root.add(ground.mesh(), water())
+  const lake = water()
+  lake.name = 'lake'
+  root.add(ground.mesh(), lake)
   for (const [id, items] of batches) {
     const mesh = new T.InstancedMesh(templates[id], mat, items.length)
     mesh.name = id
-    mesh.castShadow = !['grass', 'ripple', 'reeds', 'lily'].includes(id)
+    mesh.castShadow = !['grass', 'ripple', 'reeds', 'lily', 'duck'].includes(id)
     mesh.receiveShadow = true
     items.forEach((m, i) => mesh.setMatrixAt(i, m))
     mesh.computeBoundingSphere()

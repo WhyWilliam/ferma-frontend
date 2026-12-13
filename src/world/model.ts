@@ -23,6 +23,10 @@ export function clearShapes() {
 
 // Bake local transforms and per-vertex tints into one indexed mesh per template.
 export class Model {
+  parts: Record<string, Model> = {}
+  part(id: string) {
+    return (this.parts[id] ??= new Model())
+  }
   pos: number[] = []
   norm: number[] = []
   col: number[] = []

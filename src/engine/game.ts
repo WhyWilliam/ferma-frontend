@@ -1,5 +1,7 @@
+import { animals } from '../world/animals'
 import * as T from 'three'
-import { cameraConfig } from '../GAME_CONFIG'
+import { ambient } from '../world/ambient'
+import { cameraConfig, motionConfig } from '../GAME_CONFIG'
 import { FarmCamera } from './camera'
 import { makeFarm } from '../world/map'
 
@@ -35,6 +37,14 @@ export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (m
   sun.shadow.bias = -0.00015
   scene.add(sky, sun)
   let instances: Awaited<ReturnType<typeof makeFarm>>['instances'] | undefined
+  let wildlife: ReturnType<typeof animals>
+  let atmosphere: ReturnType<typeof ambient>
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let economy = motionConfig.reducedQuality || navigator.hardwareConcurrency <= 4
+  let seconds = 0,
+    lastDraw = 0,
+    slow = 0,
+    dirty = 3
   let shadowBuffersInUse = false
   let frame = 0,
     stopped = false,
@@ -44,29 +54,59 @@ export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (m
   function invalidate() {
     if (!stopped && !frame && !document.hidden && loaded) frame = requestAnimationFrame(draw)
   }
-  const controls = new FarmCamera(canvas, invalidate)
+  const controls = new FarmCamera(canvas, invalidate, (p) => {
+    if (!reduced) atmosphere?.tap(p, canvas, controls.camera)
+  })
   function draw(time: number) {
     frame = 0
-    const moving = controls.update(Math.min(0.05, (time - last) / 1000))
+    const interval = 1000 / (economy ? motionConfig.economyFps : motionConfig.fps)
+    if (!reduced && time - lastDraw < interval - 0.9) {
+      invalidate()
+      return
+    }
+    const elapsed = last ? time - last : 0
+    lastDraw = Math.max(time - interval * 0.75, Math.min(time, lastDraw + interval))
+    const dt = Math.min(0.09, elapsed * 0.001)
+    if (!economy && !reduced) {
+      slow = elapsed > 29 ? slow + 1 : Math.max(0, slow - 1)
+      if (slow > 35) {
+        economy = true
+        resize()
+      }
+    }
+    const moving = controls.update(dt)
+    if (moving) dirty = 2
     last = time
     // Three r180 counts the shadow pass and the next visibility pass as one
     // frame for buffer uploads. Keep the instance order stable across both.
     const baking = renderer.shadowMap.needsUpdate
-    if (!shadowBuffersInUse || baking) instances?.update(controls.camera, baking)
+    if (baking) dirty = 3
+    if ((!shadowBuffersInUse && dirty > 0) || baking) {
+      instances?.update(controls.camera, baking)
+      dirty--
+    }
+    if (!reduced) seconds += dt
+    atmosphere.update(seconds, controls.camera)
+    if (!reduced) wildlife(dt, controls.camera, economy)
     shadowBuffersInUse = baking
     renderer.render(scene, controls.camera)
-    if (!shown) {
+    if (!shown && dirty === 0) {
       shown = true
       ready()
     }
-    if (moving) invalidate()
+    if (moving || !reduced || dirty > 0) invalidate()
   }
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
     if (!w || !h) return
     // Use integer drawing-buffer dimensions for identical rasterisation after rotation.
-    const ratio = Math.min(window.devicePixelRatio, cameraConfig.pixelRatio, Math.sqrt(3500000 / (w * h)))
+    dirty = 3
+    const ratio = Math.min(
+      window.devicePixelRatio,
+      economy ? 1 : cameraConfig.pixelRatio,
+      Math.sqrt(3500000 / (w * h)),
+    )
     renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
     controls.resize(w, h)
   }
@@ -77,6 +117,7 @@ export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (m
     if (document.hidden) {
       cancelAnimationFrame(frame)
       frame = 0
+      last = 0
     } else invalidate()
   }
   function restore() {
@@ -92,6 +133,8 @@ export function startGame(canvas: HTMLCanvasElement, ready: () => void, fail: (m
         release(world)
         return
       }
+      wildlife = animals(world)
+      atmosphere = ambient(world, reduced)
       scene.add(world)
       loaded = true
       restore()
