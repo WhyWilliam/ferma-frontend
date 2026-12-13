@@ -15,6 +15,14 @@ export class FarmCamera {
   private sampleTime = 0
   private pinched = false
   private dragged = false
+  private blocked = false
+  block(blocked: boolean) {
+    this.blocked = blocked
+    if (!blocked) return
+    this.pointers.clear()
+    this.velocity.set(0, 0)
+    this.goal.copy(this.view)
+  }
   private cleanup = new AbortController()
 
   constructor(
@@ -26,6 +34,14 @@ export class FarmCamera {
     canvas.addEventListener('pointerdown', this.down, { signal })
     canvas.addEventListener('pointermove', this.move, { signal })
     canvas.addEventListener('pointerup', this.up, { signal })
+    // The pointerup already handled this tap. A synthetic click could hit the newly opened dialog.
+    canvas.addEventListener(
+      'touchend',
+      (event) => {
+        if (event.cancelable) event.preventDefault()
+      },
+      { signal, passive: false },
+    )
     canvas.addEventListener('lostpointercapture', this.up, { signal })
     canvas.addEventListener('pointercancel', this.up, { signal })
     canvas.addEventListener('wheel', this.wheel, { passive: false, signal })
@@ -54,7 +70,7 @@ export class FarmCamera {
     this.wake()
   }
   private down = (e: PointerEvent) => {
-    if (e.button !== 0) return
+    if (this.blocked || e.button !== 0) return
     if (this.pointers.size >= 2) return
     this.pinched = this.pointers.size > 0
     this.velocity.set(0, 0)
@@ -70,7 +86,11 @@ export class FarmCamera {
     this.pointers.delete(e.pointerId)
     if (this.pinched || e.type !== 'pointerup' || e.timeStamp - this.sampleTime > 85) this.velocity.set(0, 0)
     if (!this.pointers.size) this.wake()
-    if (e.type === 'pointerup' && !this.dragged && this.start.distanceTo(p) < cfg.dragThreshold)
+    if (
+      e.type === 'pointerup' &&
+      !this.dragged &&
+      Math.hypot(e.clientX - this.start.x, e.clientY - this.start.y) < cfg.dragThreshold
+    )
       this.onTap?.(p)
   }
   private move = (e: PointerEvent) => {
@@ -107,6 +127,7 @@ export class FarmCamera {
     this.goal.z = z
   }
   private wheel = (e: WheelEvent) => {
+    if (this.blocked) return
     this.velocity.set(0, 0)
     e.preventDefault()
     const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY

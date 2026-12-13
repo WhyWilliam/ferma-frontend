@@ -72,6 +72,7 @@ export function startGame(
     const target = atmosphere.tap(p, canvas, controls.camera)
     session.pick?.(target === 'barn' ? 'barn' : null)
   })
+  session.blockMap = (blocked) => controls.block(blocked)
   function draw(time: number) {
     frame = 0
     const interval = 1000 / (economy ? motionConfig.economyFps : motionConfig.fps)
@@ -168,6 +169,7 @@ export function startGame(
       stopped = true
       cancelAnimationFrame(frame)
       controls.dispose()
+      session.blockMap = undefined
       unsubscribe()
       clearInterval(reducedTick)
       observer.disconnect()

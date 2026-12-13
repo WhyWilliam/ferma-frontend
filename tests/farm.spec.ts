@@ -58,7 +58,7 @@ test('Обзор, порог перетаскивания, границы, ко�
   expect((await drag(597, 308, 600, 310)).equals(original)).toBeTruthy()
   const moved = await drag(500, 340, 711, 391)
   expect(moved.equals(original)).toBeFalsy()
-  await expect(page.locator('.actions .harvest')).toHaveText('Собрать 4')
+  await expect(page.locator('.pin .ripe')).toHaveCount(4)
   const limit = await drag(85, 115, 1020, 650)
   expect(limit.equals(moved)).toBeFalsy()
   expect((await drag(85, 115, 1020, 650)).equals(limit)).toBeTruthy()

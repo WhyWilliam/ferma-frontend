@@ -1,3 +1,4 @@
+import { Counter } from './Catalog'
 import { useState } from 'react'
 import { progression } from '../GAME_CONFIG'
 import { levelProgress } from '../game/systems'
@@ -23,7 +24,7 @@ function Star({ level }: { level: number }) {
   )
 }
 
-export function Player({ xp, open }: { xp: number; open: () => void }) {
+export function Player({ xp, open, motion }: { motion: boolean; xp: number; open: () => void }) {
   const current = levelProgress(xp)
   const fraction = current.goal === null ? 1 : current.value / current.goal
   return (
@@ -34,7 +35,14 @@ export function Player({ xp, open }: { xp: number; open: () => void }) {
         <span className="xpTrack">
           <span className="xpFill" style={{ width: 100 * fraction + '%' }} />
           <strong data-testid="xp">
-            {current.goal === null ? 'Макс.' : current.value + ' / ' + current.goal}
+            {current.goal === null ? (
+              'Макс.'
+            ) : (
+              <>
+                <Counter key={current.level} value={current.value} motion={motion} group={false} /> /{' '}
+                {current.goal}
+              </>
+            )}
           </strong>
         </span>
       </span>

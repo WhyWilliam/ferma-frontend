@@ -5,7 +5,6 @@ import {
   growth,
   stage,
   timer,
-  readyBeds,
   inventory,
   levelProgress,
   maximum,
@@ -14,12 +13,53 @@ import {
 } from '../game/systems'
 import { prepareEffect, rustle, releaseEffect } from '../audio/harvest'
 import { Icon } from './Icon'
-import { Music } from '../audio/Music'
+import { useMusic } from '../audio/Music'
 import { Player, LevelInfo, LevelUp, Settings, useDisplay } from './Player'
+import {
+  Counter,
+  Picture,
+  Construction,
+  Premium,
+  Purse,
+  Soon,
+  catalog,
+  pending,
+  type Future,
+  type ShopTab,
+} from './Catalog'
 import './hud.css'
 import './screen.css'
+import './catalog.css'
 
-type Panel = 'barn' | 'buy' | 'sell' | 'level' | 'ranks' | 'settings' | number | null
+const titles = {
+  barn: 'Склад',
+  buy: 'Рынок',
+  sell: 'Рынок',
+  level: 'Мой уровень',
+  ranks: 'Уровни фермы',
+  settings: 'Настройки',
+  build: 'Стройка',
+  premium: 'Магазин',
+  offers: 'Спецпредложения',
+  mail: pending.mail[0],
+  tasks: pending.tasks[0],
+  achievements: pending.achievements[0],
+  friends: pending.friends[0],
+  orders: pending.orders[0],
+}
+type Panel =
+  | Future
+  | 'build'
+  | 'premium'
+  | 'offers'
+  | 'barn'
+  | 'buy'
+  | 'sell'
+  | 'level'
+  | 'ranks'
+  | 'settings'
+  | number
+  | null
 const count = (n: number) => n.toLocaleString('ru-RU')
 function Bar({ value }: { value: number }) {
   return (
@@ -51,12 +91,12 @@ function Mark({ id, p, selected }: { id: number; p: number; selected: boolean })
 function Market({
   state,
   buy,
-  open,
   act,
+  open,
 }: {
   state: FarmState
   buy: boolean
-  open: (p: Panel) => void
+  open: (panel: Panel) => void
   act: (a: Action) => Promise<boolean>
 }) {
   const [raw, set] = useState('1')
@@ -77,9 +117,7 @@ function Market({
     max === 0
       ? !buy
         ? 'На складе нет пшеницы'
-        : inventory.space(state.stock) === 0
-          ? 'Склад заполнен'
-          : 'Недостаточно монет'
+        : 'Недостаточно монет'
       : !valid
         ? 'Выбери от 1 до ' + max + ' шт.'
         : ''
@@ -122,7 +160,7 @@ function Market({
           inputMode="numeric"
           pattern="[0-9]*"
           value={raw}
-          maxLength={6}
+          maxLength={16}
           onFocus={(e) => e.target.select()}
           onChange={(e) => {
             if (/^\d*$/.test(e.target.value)) set(e.target.value)
@@ -151,9 +189,6 @@ function Market({
       <button className="primary" disabled={!valid || pending} onClick={confirm}>
         {buy ? 'Купить' : 'Продать'} {valid ? amount + ' шт.' : ''}
       </button>
-      <button className="back" onClick={() => open('barn')}>
-        Перейти на склад
-      </button>
     </>
   )
 }
@@ -162,24 +197,31 @@ function Store({ state, open }: { state: FarmState; open: (p: Panel) => void }) 
   const used = inventory.used(state.stock)
   return (
     <>
-      <div className="capacity">
-        Заполнено{' '}
-        <strong>
-          {used} / {cfg.capacity}
-        </strong>
-      </div>
-      <Bar value={used / cfg.capacity} />
       {used === 0 ? (
         <div className="empty">
           <Icon name="box" size={90} />
           <h3>Здесь будет твой урожай</h3>
         </div>
       ) : (
-        <div className="product">
-          <Icon name="wheat" size={68} />
-          <h3>Пшеница</h3>
-          <strong className="stock">{state.stock.wheat} шт.</strong>
-        </div>
+        Object.entries(state.stock)
+          .filter(([, n]) => n > 0)
+          .map(([item, n]) => (
+            <div className="product" key={item}>
+              <Icon name={item === 'wheat' ? 'wheat' : 'box'} size={62} />
+              <h3>
+                {(
+                  {
+                    wheat: 'Пшеница',
+                    milk: 'Молоко',
+                    carrot: 'Морковь',
+                    eggs: 'Яйца',
+                    wool: 'Шерсть',
+                  } as Record<string, string>
+                )[item] ?? item}
+              </h3>
+              <strong className="stock">{count(n)} шт.</strong>
+            </div>
+          ))
       )}
       <button className="primary" onClick={() => open(used ? 'sell' : 'buy')}>
         <Icon name="shop" size={34} />
@@ -189,11 +231,10 @@ function Store({ state, open }: { state: FarmState; open: (p: Panel) => void }) 
   )
 }
 
-function fly(ids: number[]) {
-  const target = document.getElementById('storage')!.getBoundingClientRect()
+function fly(ids: number[], target: { x: number; y: number }) {
   ids.forEach((id, i) => {
     const el = document.getElementById('bed-' + id)!
-    const grain = document.querySelector('.actions .harvest svg')?.cloneNode(true) as SVGElement | undefined
+    const grain = document.querySelector('.grainSource svg')?.cloneNode(true) as SVGElement | undefined
     if (!grain) return
     const x = +el.dataset.x!,
       y = +el.dataset.y!
@@ -203,8 +244,8 @@ function fly(ids: number[]) {
     flight.style.top = y + 'px'
     flight.appendChild(grain)
     document.body.appendChild(flight)
-    const dx = target.x + 6 - x,
-      dy = target.y + 5 - y
+    const dx = target.x - 15 - x,
+      dy = target.y - 15 - y
     const anim = flight.animate(
       [
         { transform: 'scale(.4)' },
@@ -220,6 +261,12 @@ function fly(ids: number[]) {
 export function Hud({ session, reset }: { session: Session; reset: () => void }) {
   const state = useSyncExternalStore(session.subscribe, session.get)
   const display = useDisplay()
+  const music = useMusic()
+  const [category, setCategory] = useState<number | null>(null)
+  const [tab, setTab] = useState<ShopTab>('Кристаллы')
+  const [closing, setClosing] = useState(false)
+  const active = useRef<Panel>(null),
+    closeTimer = useRef<number | undefined>(undefined)
   const preferences = useRef(display.values)
   useEffect(() => {
     preferences.current = display.values
@@ -231,9 +278,25 @@ export function Hud({ session, reset }: { session: Session; reset: () => void })
   const [notice, setNotice] = useState('')
   const timeout = useRef<number | undefined>(undefined),
     busy = useRef(false),
-    lastCut = useRef(-Infinity)
-  const open = (p: Panel) => {
+    lastCut = useRef({ id: -1, time: -Infinity })
+  function open(p: Panel) {
+    if (active.current === p) return
+    clearTimeout(closeTimer.current)
+    if (p === null && preferences.current.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setClosing(true)
+      closeTimer.current = window.setTimeout(() => show(null), 190)
+    } else show(p)
+  }
+  function show(p: Panel) {
+    if (p !== null && session.get().effects) {
+      prepareEffect()
+      rustle(true)
+    }
+    if (p === 'build') setCategory(null)
+    active.current = p
+    session.blockMap?.(p !== null)
     session.selected = typeof p === 'number' ? p : null
+    setClosing(false)
     setPanel(p)
   }
   const notify = (text: string) => {
@@ -251,24 +314,16 @@ export function Hud({ session, reset }: { session: Session; reset: () => void })
       if (a.kind === 'plant' || a.kind === 'harvest') open(null)
       if (a.kind === 'harvest' && collected.length) {
         if (preferences.current.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-          fly(collected)
-        lastCut.current = performance.now()
+          fly(collected, session.barnPoint)
+        lastCut.current = { id: collected[0], time: performance.now() }
         if (next.effects) rustle()
-        const partial = collected.length < a.ids.length
         if (levelProgress(next.xp).level > levelProgress(next.xp - earned).level) {
           clearTimeout(promotionTimer.current)
           setPromotion(next.xp)
           promotionTimer.current = window.setTimeout(() => setPromotion(null), 3100)
         }
-        if (preferences.current.rewards || partial)
-          notify(
-            '+' +
-              collected.length * cfg.wheatYield +
-              ' пшеницы · +' +
-              earned +
-              ' опыта' +
-              (partial ? ' · Склад заполнен' : ''),
-          )
+        if (preferences.current.rewards)
+          notify('+' + collected.length * cfg.wheatYield + ' пшеницы · +' + earned + ' опыта')
       }
 
       if (a.kind === 'trade')
@@ -289,10 +344,11 @@ export function Hud({ session, reset }: { session: Session; reset: () => void })
   function choose(id: number) {
     const p = growth(session.get().planted[id], Date.now())
     if (p === 1) void act({ kind: 'harvest', ids: [id] })
-    else if (performance.now() - lastCut.current > 400) open(id)
+    else if (lastCut.current.id !== id || performance.now() - lastCut.current.time > 400) open(id)
   }
   useEffect(() => {
     session.pick = (target) => {
+      if (active.current !== null) return
       if (typeof target === 'number') choose(target)
       else open(target)
     }
@@ -318,6 +374,7 @@ export function Hud({ session, reset }: { session: Session; reset: () => void })
     window.addEventListener('pageshow', refresh)
     document.addEventListener('visibilitychange', refresh)
     return () => {
+      clearTimeout(closeTimer.current)
       clearInterval(timerId)
       clearTimeout(timeout.current)
       clearTimeout(promotionTimer.current)
@@ -329,112 +386,112 @@ export function Hud({ session, reset }: { session: Session; reset: () => void })
       releaseEffect()
     }
   }, [session])
-  const ready = readyBeds(state, now),
-    used = inventory.used(state.stock)
-  const bare = state.planted.findIndex(
-    (v, i) => v === null && (beds[i].initial === 'empty' || state.cleared[i]),
-  )
-  const empty = bare >= 0 ? bare : state.planted.indexOf(null)
-  const field = typeof panel === 'number',
-    market = panel === 'buy' || panel === 'sell'
-  const p = field ? growth(state.planted[panel], now) : -1
-  const cost = cfg.plantCost
+  const field = typeof panel === 'number'
+  const market = panel === 'buy' || panel === 'sell'
+  const shop = panel === 'premium' || panel === 'offers'
   const title = field
     ? 'Грядка ' + (panel + 1)
-    : market
-      ? 'Рынок'
-      : panel === 'settings'
-        ? 'Настройки'
-        : panel === 'level'
-          ? 'Мой уровень'
-          : panel === 'ranks'
-            ? 'Уровни фермы'
-            : 'Склад'
+    : panel === null
+      ? ''
+      : panel === 'build' && category !== null
+        ? catalog[category].title
+        : titles[panel]
+  const p = field ? growth(state.planted[panel], now) : -1
+  const cost = cfg.plantCost
+  function enterShop(selected: ShopTab) {
+    setTab(selected)
+    open('premium')
+  }
   return (
     <div className="hud" data-motion={display.values.motion} data-markers={display.values.markers}>
-      <Player xp={state.xp} open={() => open('level')} />
-      <header className="resources">
-        <div className="wallet" aria-label="Баланс">
-          <Icon name="coin" size={43} />
-          <b data-testid="coins">{count(state.coins)}</b>
-        </div>
-        <div id="storage" aria-label="Заполненность склада">
-          <Icon name="barn" size={44} />
-          <span>
-            <b>
-              {used} / {cfg.capacity}
+      {music.audio}
+      <div inert={panel !== null} className="mapControls">
+        <Player xp={state.xp} motion={display.values.motion} open={() => open('level')} />
+        <header className="resources">
+          <div className="wallet" aria-label="Баланс монет">
+            <Icon name="coin" size={40} />
+            <b data-testid="coins">
+              <Counter value={state.coins} motion={display.values.motion} />
             </b>
-            <Bar value={used / cfg.capacity} />
-          </span>
+            <button aria-label="Магазин монет" onClick={() => enterShop('Монеты')}>
+              +
+            </button>
+          </div>
+          <div className="wallet" aria-label="Баланс кристаллов">
+            <Icon name="gem" size={40} />
+            <b data-testid="crystals">
+              <Counter value={state.crystals} motion={display.values.motion} />
+            </b>
+            <button aria-label="Магазин кристаллов" onClick={() => enterShop('Кристаллы')}>
+              +
+            </button>
+          </div>
+        </header>
+        <div className="rail leftRail">
+          {(['settings', 'mail', 'tasks', 'achievements'] as const).map((page) => (
+            <button key={page} title={titles[page]} aria-label={titles[page]} onClick={() => open(page)}>
+              <Icon name={page === 'achievements' ? 'trophy' : page} />
+            </button>
+          ))}
         </div>
-      </header>
-      <div className="rail leftRail">
-        <button aria-label="Настройки" title="Настройки" onClick={() => open('settings')}>
-          <Icon name="settings" />
-        </button>
-        <button aria-label="Уровни фермы" title="Уровни фермы" onClick={() => open('ranks')}>
-          <Icon name="trophy" />
-        </button>
-      </div>
-      <div className="rail rightRail">
-        <button
-          className="camera"
-          aria-label="Вернуть исходный вид"
-          title="Вернуть исходный вид"
-          onClick={reset}
-        >
-          <Icon name="camera" />
-        </button>
-        <Music />
-        <button
-          className="audioBtn"
-          aria-label={state.effects ? 'Выключить звуки' : 'Включить звуки'}
-          aria-pressed={state.effects}
-          onClick={() => act({ kind: 'effects' })}
-        >
-          <Icon name={state.effects ? 'sound' : 'mute'} size={27} />
-        </button>
+        <div className="rail rightRail">
+          <button
+            className="basket"
+            aria-label="Премиальный магазин"
+            title="Премиальный магазин"
+            onClick={() => enterShop('Кристаллы')}
+          >
+            <Picture name="basket" />
+          </button>
+          <button
+            className="gift"
+            aria-label="Специальные предложения"
+            title="Специальные предложения"
+            onClick={() => open('offers')}
+          >
+            <Picture name="gift" />
+          </button>
+          <button
+            className="camera"
+            aria-label="Вернуть исходный вид"
+            title="Вернуть исходный вид"
+            onClick={reset}
+          >
+            <Icon name="camera" />
+          </button>
+        </div>
+        <nav className="actions">
+          <div>
+            <button onClick={() => open('buy')}>
+              <Picture name="shop" />
+              Рынок
+            </button>
+            <button onClick={() => open('friends')}>
+              <Picture name="friends" />
+              Друзья
+            </button>
+          </div>
+          <div>
+            <button onClick={() => open('orders')}>
+              <Picture name="notice" />
+              Заказы
+            </button>
+            <button onClick={() => open('build')}>
+              <Picture name="build" />
+              Стройка
+            </button>
+          </div>
+        </nav>
       </div>
       {beds.map((_, id) => (
         <Mark key={id} id={id} p={growth(state.planted[id], now)} selected={panel === id} />
       ))}
-      <nav className="actions">
-        <button className="marketBtn" onClick={() => open('buy')}>
-          <Icon name="shop" size={45} />
-          Рынок
-        </button>
-        <button className="marketBtn" onClick={() => open('barn')}>
-          <Icon name="barn" size={45} />
-          Склад
-        </button>
-        <button className="primary" disabled={empty < 0} onClick={() => open(empty)}>
-          <Icon name="sprout" size={32} />
-          Посадить
-        </button>
-        <button
-          className="primary harvest"
-          disabled={!ready.length}
-          onClick={() => act({ kind: 'harvest', ids: ready })}
-        >
-          <Icon name="wheat" size={31} />
-          Собрать <b>{ready.length}</b>
-        </button>
-        <button
-          className="marketBtn locked"
-          disabled
-          title="Стройка пока недоступна"
-          aria-label="Стройка пока недоступна"
-        >
-          <Icon name="plan" size={45} />
-          Стройка
-          <span>
-            <Icon name="lock" size={20} />
-          </span>
-        </button>
-      </nav>
+      <div className="grainSource" aria-hidden="true">
+        <Icon name="wheat" size={29} />
+      </div>
       {panel !== null && (
         <div
-          className={'overlay ' + (field ? 'field' : '')}
+          className={'overlay ' + (field ? 'field ' : '') + (closing ? 'closing' : '')}
           onClick={(e) => {
             if (e.target === e.currentTarget) open(null)
           }}
@@ -443,23 +500,53 @@ export function Hud({ session, reset }: { session: Session; reset: () => void })
             role="dialog"
             aria-modal="true"
             aria-labelledby="dialogTitle"
-            className={'panel ' + (market ? 'market' : '')}
-            key={field ? 'field' : market ? 'market' : 'barn'}
+            className={'panel ' + (market ? 'market' : shop || panel === 'build' ? 'catalog' : '')}
+            key={field ? 'field' : market ? 'market' : panel}
           >
             <div className="title">
+              {panel === 'build' && category !== null && (
+                <button
+                  className="previous"
+                  aria-label="Назад к категориям"
+                  onClick={() => setCategory(null)}
+                >
+                  ‹
+                </button>
+              )}
               <h2 id="dialogTitle">{title}</h2>
               <button className="close" aria-label="Закрыть" onClick={() => open(null)}>
                 ×
               </button>
             </div>
+            {(panel === 'build' || shop) && <Purse state={state} />}
             {panel === 'settings' ? (
-              <Settings {...display} />
+              <>
+                <div className="settings audioSettings">
+                  {music.control}
+                  <button
+                    className="audioBtn"
+                    aria-label={state.effects ? 'Выключить звуки' : 'Включить звуки'}
+                    aria-pressed={state.effects}
+                    onClick={() => act({ kind: 'effects' })}
+                  >
+                    Звуки
+                    <Icon name={state.effects ? 'sound' : 'mute'} size={27} />
+                  </button>
+                </div>
+                <Settings {...display} />
+              </>
+            ) : panel === 'build' ? (
+              <Construction index={category} select={setCategory} level={levelProgress(state.xp).level} />
+            ) : shop ? (
+              <Premium tab={tab} select={setTab} special={panel === 'offers'} />
             ) : panel === 'level' || panel === 'ranks' ? (
               <LevelInfo xp={state.xp} all={panel === 'ranks'} more={() => open('ranks')} />
             ) : market ? (
-              <Market key={panel} state={state} buy={panel === 'buy'} open={open} act={act} />
+              <Market key={panel} state={state} buy={panel === 'buy'} act={act} open={open} />
             ) : panel === 'barn' ? (
               <Store state={state} open={open} />
+            ) : !field ? (
+              <Soon page={panel} />
             ) : (
               <>
                 <div className="product">

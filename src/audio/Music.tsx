@@ -9,7 +9,7 @@ function isEnabled() {
   }
 }
 
-export function Music() {
+export function useMusic() {
   const [enabled, setEnabled] = useState(isEnabled)
   const [failed, setFailed] = useState(false)
   const media = useRef<HTMLAudioElement>(null)
@@ -18,7 +18,6 @@ export function Music() {
 
   useEffect(() => {
     const track = media.current!
-    const button = toggle.current!
     let context: AudioContext | undefined
     let allowed = isEnabled(),
       started = false,
@@ -63,7 +62,7 @@ export function Music() {
       }
     }
     function interact(event: Event) {
-      if (button.contains(event.target as Node)) return
+      if (toggle.current?.contains(event.target as Node)) return
       if (!started || context?.state !== 'running' || track.paused) {
         started = true
         play()
@@ -97,9 +96,9 @@ export function Music() {
     }
   }, [])
   const label = failed ? 'Повторить запуск музыки' : enabled ? 'Выключить музыку' : 'Включить музыку'
-  return (
-    <>
-      <audio ref={media} loop preload="none" src={import.meta.env.BASE_URL + 'audio/tea-for-two.mp3'} />
+  return {
+    audio: <audio ref={media} loop preload="none" src={import.meta.env.BASE_URL + 'audio/tea-for-two.mp3'} />,
+    control: (
       <button
         className="music"
         ref={toggle}
@@ -108,6 +107,7 @@ export function Music() {
         title={label}
         onClick={() => action.current()}
       >
+        <span>Музыка</span>
         <svg
           viewBox="0 0 48 48"
           aria-hidden="true"
@@ -127,6 +127,6 @@ export function Music() {
           )}
         </svg>
       </button>
-    </>
-  )
+    ),
+  }
 }

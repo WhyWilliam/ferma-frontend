@@ -9,6 +9,7 @@ export function restore(raw: string | null): FarmState {
   const valid = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
   if (
     (data.xp !== undefined && !valid(data.xp)) ||
+    (data.crystals !== undefined && !valid(data.crystals)) ||
     !valid(data.coins) ||
     !valid(data.stock?.wheat) ||
     !Object.values(data.stock).every(valid) ||
@@ -24,6 +25,8 @@ export class Session {
   private listeners = new Set<() => void>()
   private state = initialState()
   selected: number | null = null
+  barnPoint = { x: 0, y: 0 }
+  blockMap?: (blocked: boolean) => void
   pick?: (target: number | 'barn' | null) => void
   constructor() {
     this.state = restore(localStorage.getItem(saveKey))

@@ -4,6 +4,7 @@ export type Stock = Record<string, number>
 export interface FarmState {
   xp: number
   coins: number
+  crystals: number
   stock: Stock
   planted: (number | null)[]
   cleared: boolean[]
@@ -13,6 +14,7 @@ export function initialState(): FarmState {
   return {
     xp: 0,
     coins: cfg.initialCoins,
+    crystals: cfg.initialCrystals,
     stock: { wheat: 0 },
     planted: beds.map((b) => (b.initial === 'wheat' ? 0 : null)),
     cleared: beds.map(() => false),
@@ -23,13 +25,9 @@ export const inventory = {
   used(stock: Stock) {
     return Object.values(stock).reduce((a, b) => a + b, 0)
   },
-  space(stock: Stock) {
-    return Math.max(0, cfg.capacity - this.used(stock))
-  },
   add(stock: Stock, item: string, delta: number) {
     const value = (stock[item] ?? 0) + delta
     if (!Number.isSafeInteger(value) || value < 0) throw Error('На складе недостаточно продукции')
-    if (delta > this.space(stock)) throw Error('Склад заполнен. Продай пшеницу на рынке.')
     stock[item] = value
   },
 }
@@ -56,7 +54,7 @@ export function readyBeds(s: FarmState, now: number) {
 }
 
 export function maximum(s: FarmState, buy: boolean) {
-  return buy ? Math.min(inventory.space(s.stock), Math.floor(s.coins / cfg.buyPrice)) : s.stock.wheat
+  return buy ? Math.floor(s.coins / cfg.buyPrice) : s.stock.wheat
 }
 
 export type Action =
@@ -82,10 +80,6 @@ export function transaction(current: FarmState, a: Action, now: number) {
     case 'harvest':
       for (const id of new Set(a.ids)) {
         if (!Number.isInteger(id) || !beds[id] || growth(s.planted[id], now) < 1) continue
-        if (inventory.space(s.stock) < cfg.wheatYield) {
-          if (!collected.length) throw Error('Не хватает места на складе. Продай пшеницу на рынке.')
-          break
-        }
         inventory.add(s.stock, 'wheat', cfg.wheatYield)
         s.planted[id] = null
         s.cleared[id] = true

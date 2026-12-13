@@ -11,7 +11,7 @@ export const cameraConfig = {
 }
 export const balance = {
   initialCoins: 100,
-  capacity: 100,
+  initialCrystals: 0,
   plantCost: 10,
   wheatYield: 4,
   buyPrice: 8,

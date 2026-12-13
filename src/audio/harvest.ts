@@ -8,19 +8,23 @@ export function prepareEffect() {
     /* The harvest still works without Web Audio. */
   }
 }
-export function rustle() {
+export function rustle(menu = false) {
   if (!ctx) return
-  const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.42), ctx.sampleRate)
+  const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * (menu ? 0.135 : 0.42)), ctx.sampleRate)
   const data = buffer.getChannelData(0)
   for (let i = 0; i < data.length; i++) {
     const u = i / data.length
-    data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * u) ** 2 * (0.12 + 0.05 * Math.sin(u * 19))
+    data[i] =
+      (menu ? 0.65 : 1) *
+      (Math.random() * 2 - 1) *
+      Math.sin(Math.PI * u) ** 2 *
+      (0.12 + 0.05 * Math.sin(u * 19))
   }
   const noise = ctx.createBufferSource(),
     filter = ctx.createBiquadFilter()
   filter.type = 'bandpass'
-  filter.frequency.setValueAtTime(3400, ctx.currentTime)
-  filter.frequency.exponentialRampToValueAtTime(680, ctx.currentTime + 0.4)
+  filter.frequency.setValueAtTime(menu ? 750 : 3400, ctx.currentTime)
+  filter.frequency.exponentialRampToValueAtTime(menu ? 2100 : 680, ctx.currentTime + (menu ? 0.13 : 0.4))
   noise.buffer = buffer
   noise.connect(filter).connect(ctx.destination)
   noise.start()

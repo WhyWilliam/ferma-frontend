@@ -15,6 +15,9 @@ export type Art =
   | 'camera'
   | 'plan'
   | 'lock'
+  | 'gem'
+  | 'mail'
+  | 'tasks'
 export function Icon({ name, size = 32 }: { name: Art; size?: number }) {
   const id = useId()
   const url = (s: string) => 'url(#' + id + s + ')'
@@ -59,6 +62,37 @@ export function Icon({ name, size = 32 }: { name: Art; size?: number }) {
           </linearGradient>
         ))}
       </defs>
+      {name === 'gem' && (
+        <>
+          <path d="M4 23L18 8H46L60 23L32 57Z" fill="#227fd4" stroke="#154796" strokeWidth="3.5" />
+          <g stroke="#1b74c8" strokeWidth="1.25">
+            <path d="M5 23L18 9L22 23ZM43 23L46 9L59 23Z" fill="#63daff" />
+            <path d="M18 9H46L43 23H22Z" fill="#04b8fa" />
+            <path d="M22 23L32 9L43 23Z" fill="#b0ffff" />
+            <path d="M22 23H43L32 55Z" fill="#20c8ff" />
+            <path d="M43 23H59L32 55Z" fill="#1666cf" />
+          </g>
+          <path d="M10 22L20 12H30" stroke="#e6ffff" strokeWidth="4" />
+        </>
+      )}
+      {name === 'mail' && (
+        <g transform="rotate(-9 32 32)">
+          <rect x="4" y="12" width="56" height="41" rx="6" fill={url('wood')} />
+          <path d="M6 48L31 28L58 49Q57 52 54 52H10Q7 52 6 48" fill="#ffe5aa" />
+          <path d="M5 16L29 37Q32 39 35 37L59 16Q58 12 54 12H10Q6 12 5 16Z" fill="#fff5da" />
+          <circle cx="32" cy="36" r="8" fill={url('red')} />
+          <path d="M29 34L31 33" stroke="#fff1ce" />
+        </g>
+      )}
+      {name === 'tasks' && (
+        <g transform="rotate(7 32 32)">
+          <rect x="9" y="7" width="46" height="53" rx="6" fill={url('wood')} />
+          <rect x="14" y="12" width="36" height="42" rx="3" fill="#fff8d9" strokeWidth="1.5" />
+          <path d="M21 15V8H27Q27 0 37 4L39 8H43V15Z" fill={url('gold')} />
+          <path d="M19 26L23 30L29 21M19 40L23 44L29 35" stroke="#529422" strokeWidth="4" />
+          <path d="M34 26H44M34 40H44" stroke="#bd8654" strokeWidth="4" />
+        </g>
+      )}
       {name === 'star' && (
         <>
           <path

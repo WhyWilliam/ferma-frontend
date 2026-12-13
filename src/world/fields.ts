@@ -6,6 +6,7 @@ import { Model, clearShapes } from './model'
 
 const smooth = T.MathUtils.smoothstep
 export function fields(world: T.Group, session: Session, canvas: HTMLCanvasElement, reduced: boolean) {
+  const barn = world.getObjectByName('barn')!
   const plots = world.getObjectByName('plot') as T.InstancedMesh
   const wheat = world.getObjectByName('wheat') as T.InstancedMesh
   const [sprout, young, ripen] = balance.stages
@@ -89,6 +90,12 @@ export function fields(world: T.Group, session: Session, canvas: HTMLCanvasEleme
     const focusPoint = focus >= 0 ? point.copy(markers[focus].position).project(camera) : null
     const focusX = focusPoint ? ((1 + focusPoint.x) * width) / 2 : 0
     const focusY = focusPoint ? ((1 - focusPoint.y) * height) / 2 : 0
+    point.copy(barn.position)
+    point.y += 1.2
+    point.z += 2.05
+    point.project(camera)
+    session.barnPoint.x = ((1 + point.x) * width) / 2
+    session.barnPoint.y = ((1 - point.y) * height) / 2
     let changed = false
     if (selection !== (session.selected ?? -1)) {
       selection = session.selected ?? -1
@@ -193,6 +200,16 @@ export function fields(world: T.Group, session: Session, canvas: HTMLCanvasEleme
     }
   }
   function pick(p: T.Vector2, camera: T.Camera) {
+    // Tall wheat from the next row can occlude a bed's centre in the isometric view.
+    // Honour direct taps on the soil centre before checking elevated pins and meshes.
+    for (const [id, m] of markers.entries()) {
+      const v = point.copy(m.position).project(camera)
+      if (
+        Math.hypot(p.x - ((1 + v.x) * canvas.clientWidth) / 2, p.y - ((1 - v.y) * canvas.clientHeight) / 2) <
+        9
+      )
+        return id
+    }
     ndc.set((2 * p.x) / canvas.clientWidth - 1, 1 - (2 * p.y) / canvas.clientHeight)
     ray.setFromCamera(ndc, camera)
     let nearest = Infinity,
@@ -208,11 +225,6 @@ export function fields(world: T.Group, session: Session, canvas: HTMLCanvasEleme
           nearest = d
         }
       }
-    }
-    // A pin can extend beyond its soil. Preserve the soil hit when directly over a bed centre.
-    if (hit >= 0) {
-      const el = markers[hit].element
-      if (el && Math.hypot(p.x - Number(el.dataset.x), p.y - Number(el.dataset.y)) < 10) return hit
     }
     for (let i = 0; i < markers.length; i++) {
       const rect = markers[i].element?.firstElementChild?.getBoundingClientRect()
